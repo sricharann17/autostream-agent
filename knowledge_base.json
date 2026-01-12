@@ -1,0 +1,28 @@
+{
+  "pricing": {
+    "basic_plan": {
+      "price": "$29/month",
+      "features": [
+        "Basic editing tools",
+        "720p exports",
+        "Email support"
+      ]
+    },
+    "pro_plan": {
+      "price": "$79/month",
+      "features": [
+        "Unlimited videos",
+        "4K exports",
+        "AI-powered captions",
+        "24/7 priority support"
+      ]
+    }
+  },
+  "policies": {
+    "refund_policy": "No refunds after 7 days of purchase.",
+    "support": {
+      "basic": "Email support during business hours",
+      "pro": "24/7 priority support via chat and phone"
+    }
+  }
+}
