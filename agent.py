@@ -19,13 +19,15 @@ from config import (
 from tools import safe_lead_capture, validate_email
 
 
-class AgentState(TypedDict, total=False):
+class AgentState(TypedDict):
     messages: List[Union[HumanMessage, AIMessage]]
     intent: Union[str, None]
     user_details: dict
     knowledge_base: dict
     waiting_for: Union[str, None]
     has_greeted: bool
+    lead_completed: bool   # 👈 ADD THIS
+
 
 
 
@@ -92,11 +94,19 @@ def rag_node(state: AgentState):
     question = state["messages"][-1].content.lower()
     kb = state["knowledge_base"]
 
+    # ✅ NEW: Handle repeated greetings gracefully
+    if question in ["hi", "hello", "hello there", "hey"]:
+        state["messages"].append(
+            AIMessage(
+                content="Hello again 🙂 How can I help you with AutoStream today?"
+            )
+        )
+        return state
+
     pricing = kb["pricing"]
     basic = pricing["basic_plan"]
     pro = pricing["pro_plan"]
 
-  
     if "pro" in question and any(w in question for w in ["include", "included", "features"]):
         response = (
             "Here’s what’s included in the **Pro Plan**:\n\n"
@@ -134,6 +144,7 @@ def rag_node(state: AgentState):
 
     state["messages"].append(AIMessage(content=response))
     return state
+
 
 
 
@@ -188,19 +199,29 @@ def capture_node(state: AgentState):
 
 
 def route_by_intent(state: AgentState):
-    intent = state.get("intent")
-
-    if intent == INTENTS["GREETING"] and not state.get("has_greeted", False):
+    # Greet ONLY once
+    if state["intent"] == INTENTS["GREETING"]:
+        if state["has_greeted"]:
+            return "rag"     # 👈 IMPORTANT
         return "greet"
 
-    if intent == INTENTS["INQUIRY"]:
+    if state["intent"] == INTENTS["INQUIRY"]:
         return "rag"
 
     return "collect"
 
 
+
 def route_after_collection(state: AgentState):
-    return "capture" if state.get("waiting_for") is None else END
+    # 🚫 ABSOLUTE GUARD: capture ONLY for high-intent leads
+    if (
+        state["intent"] == INTENTS["HIGH_INTENT"]
+        and state["waiting_for"] is None
+    ):
+        return "capture"
+
+    return END
+
 
 
 def build_graph():
